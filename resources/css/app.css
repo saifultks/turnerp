@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/* Self-hosted Bengali font. English glyphs fall through to Poppins (Latin-only),
+   Bengali glyphs render in Kalpurush via the font-family fallback chain. */
+@font-face {
+    font-family: 'Kalpurush';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/fonts/kalpurush/kalpurush.woff2') format('woff2'),
+         url('/fonts/kalpurush/kalpurush.ttf') format('truetype');
+}
+
+@theme {
+    --font-sans: 'Poppins', 'Kalpurush', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+[x-cloak] { display: none !important; }
+
+/*
+ | System-wide form-control sizing. Gives every text input, select and textarea
+ | comfortable padding/height so fields are never small or cramped. Width is left
+ | to the markup (so inline filter dropdowns stay auto-width). Utility classes
+ | still win, so a deliberate `py-1` (e.g. the per-page select) overrides this.
+ */
+@layer base {
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']),
+    select,
+    textarea {
+        @apply rounded-lg border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 shadow-sm;
+    }
+
+    textarea {
+        @apply leading-relaxed;
+    }
+
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):focus,
+    select:focus,
+    textarea:focus {
+        @apply border-blue-500 outline-none ring-2 ring-blue-500/25;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        @apply text-slate-400;
+    }
+
+    input[type='checkbox'],
+    input[type='radio'] {
+        @apply h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500;
+    }
+
+    /* File inputs: comfortable button, no boxed padding. */
+    input[type='file'] {
+        @apply text-sm text-slate-600;
+    }
+}
