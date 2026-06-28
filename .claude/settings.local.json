@@ -211,7 +211,17 @@
       "Bash(php -l /Volumes/LARAVEL/dtex-erp/app/Livewire/Pos/Index.php)",
       "mcp__visualize__read_me",
       "mcp__visualize__show_widget",
-      "Bash(php --version)"
+      "Bash(php --version)",
+      "Bash(/Applications/Herd.app/Contents/Resources/php/bin/php artisan *)",
+      "Bash(php8.4 artisan *)",
+      "Bash(zip -q stock-fix.zip app/Livewire/Orders/OrderForm.php app/Livewire/Pos/Index.php app/Models/InventoryStock.php app/Models/Order.php app/Models/OrderItem.php app/Models/ProductVariant.php app/Models/StockMovement.php app/Services/OrderStatusManager.php app/Services/StockManager.php app/Services/OrderInventory.php database/migrations/2026_06_28_120000_make_stock_quantities_decimal.php resources/views/livewire/orders/order-form.blade.php)",
+      "Bash(unzip -l stock-fix.zip)",
+      "Bash(zip -q invoice-settings.zip app/Models/Company.php app/Livewire/Settings/InvoiceSettings.php resources/views/livewire/settings/invoice-settings.blade.php resources/views/components/settings-nav.blade.php resources/views/livewire/settings/general.blade.php routes/modules.php resources/views/orders/invoice.blade.php)",
+      "Bash(unzip -l invoice-settings.zip)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" https://github.com/saifultks/turnerp)",
+      "Bash(git add *)",
+      "Bash(git commit -q -m 'Add entry-time stock deduction, decimal quantities, and editable invoice settings *)",
+      "Bash(git push *)"
     ]
   }
 }
