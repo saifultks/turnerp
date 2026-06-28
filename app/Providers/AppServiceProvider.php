@@ -28,14 +28,15 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasRole(Roles::SUPER_ADMIN) ? true : null;
         });
 
-        $this->applyPlatformGatewaySettings();
+        $this->applyPlatformSettings();
     }
 
     /**
-     * Gateway credentials entered from the platform admin override the .env
-     * defaults at runtime. Keys are stored as `billing.<gateway>.<field>`.
+     * Apply landlord settings at runtime: gateway credentials entered from the
+     * platform admin (keys `billing.<gateway>.<field>`) override the .env
+     * defaults, and the platform name overrides config('app.name').
      */
-    private function applyPlatformGatewaySettings(): void
+    private function applyPlatformSettings(): void
     {
         try {
             if (! Schema::hasTable('platform_settings')) {
@@ -44,6 +45,12 @@ class AppServiceProvider extends ServiceProvider
         } catch (\Throwable) {
             return; // DB not ready (e.g. during install)
         }
+
+        if ($name = PlatformSetting::get('platform.name')) {
+            config(['app.name' => $name]);
+        }
+
+        $this->applyMailSettings();
 
         foreach (PlatformSetting::map() as $key => $value) {
             if ($value === null || $value === '' || ! str_starts_with($key, 'billing.')) {
@@ -59,5 +66,27 @@ class AppServiceProvider extends ServiceProvider
                 : "billing.gateways.{$gateway}.{$field}";
             config([$target => $value]);
         }
+    }
+
+    /** SMTP credentials entered from the platform admin override the mail config. */
+    private function applyMailSettings(): void
+    {
+        $host = PlatformSetting::get('mail.host');
+        if (! $host) {
+            return; // keep .env mailer
+        }
+
+        $enc = PlatformSetting::get('mail.encryption', 'tls');
+
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => $host,
+            'mail.mailers.smtp.port' => (int) PlatformSetting::get('mail.port', 587),
+            'mail.mailers.smtp.username' => PlatformSetting::get('mail.username'),
+            'mail.mailers.smtp.password' => PlatformSetting::get('mail.password'),
+            'mail.mailers.smtp.encryption' => $enc === 'none' ? null : $enc,
+            'mail.from.address' => PlatformSetting::get('mail.from_address', config('mail.from.address')),
+            'mail.from.name' => PlatformSetting::get('mail.from_name', config('mail.from.name')),
+        ]);
     }
 }

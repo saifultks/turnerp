@@ -218,6 +218,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/plans', Plans::class)->name('platform.plans');
         Route::get('/payments', Payments::class)->name('platform.payments');
         Route::get('/integrations', App\Livewire\Platform\Settings::class)->name('platform.integrations');
+        Route::get('/branding', App\Livewire\Platform\Branding::class)->name('platform.branding');
+        Route::get('/email', App\Livewire\Platform\Email::class)->name('platform.email');
     });
 
     // Exit impersonation — available to the impersonated (tenant) session

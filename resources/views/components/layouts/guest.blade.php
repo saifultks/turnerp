@@ -2,13 +2,13 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
 @php
     $t = app()->bound('currentTenant') ? app('currentTenant') : null;
-    $primary  = $t?->primary_color ?: '#4f46e5';
-    $name     = $t?->name ?? config('app.name', 'DTEX');
+    $primary  = $t?->primary_color ?: \App\Support\Brand::color();
+    $name     = $t?->name ?? \App\Support\Brand::name();
     $logo     = $t?->logo_path;
     $headline = $t ? $t->setting('login_headline') : 'Welcome back 👋';
     $tagline  = $t ? $t->setting('login_tagline')  : 'Sign in to continue to your dashboard.';
     $bgImage  = $t ? $t->setting('login_bg_image') : null;
-    $logoUrl  = $logo ? \Illuminate\Support\Facades\Storage::disk('public')->url($logo) : null;
+    $logoUrl  = $logo ? \Illuminate\Support\Facades\Storage::disk('public')->url($logo) : ($t ? null : \App\Support\Brand::logoUrl());
     $bgUrl    = $bgImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($bgImage) : null;
 @endphp
 <head>

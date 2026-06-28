@@ -1,6 +1,7 @@
 <div>
     @if (session('platform'))<div class="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">{{ session('platform') }}</div>@endif
-    <div class="mb-5"><h1 class="text-xl font-bold text-slate-900">Payment Integrations</h1><p class="text-sm text-slate-500">Enter the gateway credentials you use to collect subscription payments. Leave blank to keep a gateway disabled.</p></div>
+    <div class="mb-5"><h1 class="text-xl font-bold text-slate-900">Platform Settings</h1><p class="text-sm text-slate-500">Enter the gateway credentials you use to collect subscription payments. Leave blank to keep a gateway disabled.</p></div>
+    <x-platform-settings-nav active="payment" />
 
     <form wire:submit="save" class="space-y-5">
         @foreach ($schema as $gw => $cfg)
