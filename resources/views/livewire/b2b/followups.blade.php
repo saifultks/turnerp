@@ -1,9 +1,9 @@
 @php
     $queues = [
-        'today' => ["Today's Follow Up", 'bg-blue-500'],
-        'no_response' => ['No Response', 'bg-red-500'],
-        'upcoming' => ['Up Coming Follow Up', 'bg-amber-500'],
-        'not_interested' => ['Not Interested', 'bg-slate-500'],
+        'fu1' => ['Follow Up 1', 'bg-blue-500'],
+        'fu2' => ['Follow Up 2', 'bg-indigo-500'],
+        'fu3' => ['Follow Up 3', 'bg-amber-500'],
+        'completed' => ['Completed', 'bg-green-500'],
     ];
     $rel = function ($dt) {
         if (! $dt) return ['—', ''];
@@ -41,7 +41,10 @@
                     <tr class="hover:bg-slate-50">
                         <td class="px-4 py-3 font-medium text-slate-800">{{ $o->order_number }}</td>
                         <td class="px-4 py-3"><div class="text-slate-800">{{ $o->b2bClient?->company_name }}</div><div class="text-xs text-slate-400">{{ $phone }}</div></td>
-                        <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium {{ $o->status->color() }}">{{ $o->status->label() }}</span></td>
+                        <td class="px-4 py-3">
+                            @php $done = $o->follow_ups_count >= 3; $stage = $done ? 'Completed' : 'Follow Up '.($o->follow_ups_count + 1); @endphp
+                            <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium {{ $done ? 'bg-green-100 text-green-700' : 'bg-indigo-100 text-indigo-800' }}">{{ $stage }}</span>
+                        </td>
                         <td class="px-4 py-3 {{ $nf[1] }}">{{ $nf[0] }}</td>
                         <td class="px-4 py-3 text-slate-600">{{ $o->latestFollowUp?->outcome?->label() ?? '—' }}</td>
                         <td class="px-4 py-3">

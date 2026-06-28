@@ -12,8 +12,10 @@
 
             <div class="mt-4 flex items-center gap-4">
                 <div class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200">
-                    @if ($logo)
+                    @if ($logo && $logo->isPreviewable())
                         <img src="{{ $logo->temporaryUrl() }}" class="h-full w-full object-contain">
+                    @elseif ($logo)
+                        <span class="px-1 text-center text-[10px] font-medium text-green-600">Ready ✓</span>
                     @elseif ($company->logo_path)
                         <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($company->logo_path) }}" class="h-full w-full object-contain">
                     @else

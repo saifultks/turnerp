@@ -13,7 +13,7 @@
                 </div>
                 <div class="mt-3 space-y-1 text-xs text-slate-600">
                     <div>👥 {{ $p->max_users ? $p->max_users.' users' : 'Unlimited users' }}</div>
-                    @foreach (($p->features ?? []) as $f)<div class="flex items-start gap-1.5"><span class="text-green-500">✓</span>{{ $f }}</div>@endforeach
+                    @forelse (($p->features ?? []) as $f)<div class="flex items-start gap-1.5"><span class="text-green-500">✓</span>{{ \App\Support\Features::label($f) }}</div>@empty<div class="text-slate-400">All modules</div>@endforelse
                 </div>
                 <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
                     <span class="text-slate-400">{{ $p->subscriptions_count }} subscriber(s)</span>
@@ -37,7 +37,18 @@
                         <div><label class="block text-xs font-medium text-slate-500">Max Users (blank = ∞)</label><input type="number" min="1" wire:model="max_users" class="mt-1 block w-full rounded-lg border-slate-300 text-sm"></div>
                         <div><label class="block text-xs font-medium text-slate-500">Sort Order</label><input type="number" wire:model="sort_order" class="mt-1 block w-full rounded-lg border-slate-300 text-sm"></div>
                     </div>
-                    <div><label class="block text-xs font-medium text-slate-500">Features (one per line)</label><textarea wire:model="featuresText" rows="4" class="mt-1 block w-full rounded-lg border-slate-300 text-sm" placeholder="All modules&#10;Unlimited orders&#10;Priority support"></textarea></div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500">Included modules</label>
+                        <p class="mt-0.5 text-[11px] text-slate-400">Core modules (Dashboard, Orders, Products, Inventory, Customers, Settings) are always included.</p>
+                        <div class="mt-2 grid grid-cols-2 gap-1.5">
+                            @foreach ($allFeatures as $key => $label)
+                                <label class="flex items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50">
+                                    <input type="checkbox" value="{{ $key }}" wire:model="selectedFeatures" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                    {{ $label }}
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
                     <label class="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" wire:model="is_active" class="rounded border-slate-300">Active (visible/sellable)</label>
                     <div class="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" wire:click="$set('showModal', false)" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button><button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Save</button></div>
                 </form>

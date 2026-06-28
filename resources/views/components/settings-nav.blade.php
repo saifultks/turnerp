@@ -7,6 +7,7 @@
         'warehouses' => ['Warehouses', 'inventory.warehouses'],
         'payment-methods' => ['Payment Methods', 'settings.payment-methods'],
         'invoice' => ['Invoice', 'settings.invoice'],
+        'login' => ['Login Page', 'settings.login'],
         'notifications' => ['Notifications', 'settings.notifications'],
         'email-templates' => ['Email Templates', 'settings.email-templates'],
         'system-preferences' => ['System Preferences', 'settings.system-preferences'],

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuthenticateApiKey;
+use App\Http\Middleware\EnsureFeature;
 use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureSubscribed;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureInstalled::class,
             EnsureTenantActive::class,
             EnsureSubscribed::class,
+            EnsureFeature::class,
         ]);
         // Payment gateway posts back without our CSRF token.
         $middleware->validateCsrfTokens(except: [
@@ -38,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             'apikey' => AuthenticateApiKey::class,
             'platform' => EnsurePlatformAdmin::class,
+            'feature' => EnsureFeature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

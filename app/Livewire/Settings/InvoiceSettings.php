@@ -56,7 +56,7 @@ class InvoiceSettings extends Component
     public function saveLogo(): void
     {
         $this->authorize('settings.manage');
-        $this->validate(['logo' => 'required|image|max:2048']);
+        $this->validate(['logo' => 'required|mimes:jpg,jpeg,png,gif,webp,avif,svg|max:2048']);
 
         if ($this->company->logo_path) {
             Storage::disk('public')->delete($this->company->logo_path);

@@ -3,6 +3,7 @@
 namespace App\Livewire\Platform;
 
 use App\Models\Plan;
+use App\Support\Features;
 use Illuminate\Support\Str;
 use Livewire\Component;
 
@@ -20,7 +21,8 @@ class Plans extends Component
 
     public ?string $max_users = null;
 
-    public string $featuresText = '';
+    /** @var array<int, string> enabled feature keys */
+    public array $selectedFeatures = [];
 
     public bool $is_active = true;
 
@@ -33,7 +35,7 @@ class Plans extends Component
 
     public function create(): void
     {
-        $this->reset(['editingId', 'name', 'max_users', 'featuresText']);
+        $this->reset(['editingId', 'name', 'max_users', 'selectedFeatures']);
         $this->price = '0';
         $this->interval = 'monthly';
         $this->is_active = true;
@@ -50,7 +52,7 @@ class Plans extends Component
         $this->price = (string) $p->price;
         $this->interval = $p->interval;
         $this->max_users = $p->max_users !== null ? (string) $p->max_users : null;
-        $this->featuresText = implode("\n", $p->features ?? []);
+        $this->selectedFeatures = array_values(array_intersect((array) ($p->features ?? []), Features::keys()));
         $this->is_active = $p->is_active;
         $this->sort_order = $p->sort_order;
         $this->showModal = true;
@@ -67,8 +69,7 @@ class Plans extends Component
             'sort_order' => 'integer',
         ]);
 
-        $features = collect(preg_split('/\r\n|\r|\n/', $this->featuresText))
-            ->map(fn ($l) => trim($l))->filter()->values()->all();
+        $features = array_values(array_intersect($this->selectedFeatures, Features::keys()));
 
         $slug = Str::slug($data['name']) ?: 'plan';
         $base = $slug;
@@ -102,6 +103,7 @@ class Plans extends Component
     {
         return view('livewire.platform.plans', [
             'plans' => Plan::withCount('subscriptions')->orderBy('sort_order')->orderBy('price')->get(),
+            'allFeatures' => Features::all(),
         ])->layout('components.layouts.platform', ['title' => 'Plans']);
     }
 }

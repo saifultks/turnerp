@@ -62,6 +62,10 @@ class Company extends Model
             'invoice_thanks' => 'Thank you for your business!',
             'invoice_footer_note' => '',
             'invoice_show_branding' => true,
+            // Login page customization
+            'login_headline' => 'Welcome back 👋',
+            'login_tagline' => 'Sign in to continue to your dashboard.',
+            'login_bg_image' => null,
         ];
     }
 
@@ -102,5 +106,39 @@ class Company extends Model
     public function subscribed(): bool
     {
         return (bool) $this->subscription()?->isActive();
+    }
+
+    /** @var array<int, string>|null */
+    protected ?array $enabledFeaturesCache = null;
+
+    /**
+     * Gateable features this tenant may use, derived from its active plan.
+     * If no plan is assigned, or the plan has no features configured, the
+     * tenant is left unrestricted so gating only bites once a plan is set up.
+     *
+     * @return array<int, string>
+     */
+    public function enabledFeatures(): array
+    {
+        return $this->enabledFeaturesCache ??= (function () {
+            $sub = $this->subscription();
+            $plan = $sub && $sub->isActive() ? $sub->plan : null;
+            if (! $plan) {
+                return \App\Support\Features::keys();
+            }
+            $feats = array_values(array_intersect((array) ($plan->features ?? []), \App\Support\Features::keys()));
+
+            return $feats ?: \App\Support\Features::keys();
+        })();
+    }
+
+    /** Core modules are always available; gateable ones depend on the plan. */
+    public function hasFeature(string $key): bool
+    {
+        if (! in_array($key, \App\Support\Features::keys(), true)) {
+            return true;
+        }
+
+        return in_array($key, $this->enabledFeatures(), true);
     }
 }

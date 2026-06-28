@@ -29,22 +29,23 @@
         'marketing' => 'M11 5.882V19.24a1 1 0 01-1.553.832l-4.553-3.04A1 1 0 003.343 16H2a1 1 0 01-1-1v-4a1 1 0 011-1h1.343a1 1 0 00.553-.168l4.553-3.04A1 1 0 0111 5.882zM18 8a4 4 0 010 8',
         'settings' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
     ];
+    // [icon, label, route, permission, badge, feature]  — feature null = core (always on)
     $nav = [
-        ['dashboard', 'Dashboard', 'dashboard', null, null],
-        ['orders', 'Orders', 'orders.index', 'orders.view', null],
-        ['pos', 'POS', 'pos.index', 'orders.create', null],
-        ['phone', 'Follow-up Center', 'follow-ups.index', 'followups.view', 'followups'],
-        ['products', 'Products', 'products.index', 'products.view', null],
-        ['inventory', 'Inventory', 'inventory.index', 'inventory.view', null],
-        ['purchases', 'Purchases', 'purchases.index', 'inventory.view', null],
-        ['customers', 'Customers', 'customers.index', 'customers.view', null],
-        ['b2b', 'B2B', 'b2b.index', 'b2b.view', null],
-        ['courier', 'Courier', 'courier.index', 'couriers.view', null],
-        ['returns', 'Returns & Exchange', 'returns.index', 'returns.view', null],
-        ['reports', 'Reports', 'reports.index', 'reports.view', null],
-        ['finance', 'Finance', 'finance.index', 'finance.view', null],
-        ['marketing', 'Marketing', 'marketing.index', 'marketing.view', null],
-        ['settings', 'Settings', 'settings.general', 'settings.manage', null],
+        ['dashboard', 'Dashboard', 'dashboard', null, null, null],
+        ['orders', 'Orders', 'orders.index', 'orders.view', null, null],
+        ['pos', 'POS', 'pos.index', 'orders.create', null, 'pos'],
+        ['phone', 'Follow-up Center', 'follow-ups.index', 'followups.view', 'followups', null],
+        ['products', 'Products', 'products.index', 'products.view', null, null],
+        ['inventory', 'Inventory', 'inventory.index', 'inventory.view', null, null],
+        ['purchases', 'Purchases', 'purchases.index', 'inventory.view', null, 'purchases'],
+        ['customers', 'Customers', 'customers.index', 'customers.view', null, null],
+        ['b2b', 'B2B', 'b2b.index', 'b2b.view', null, 'b2b'],
+        ['courier', 'Courier', 'courier.index', 'couriers.view', null, 'courier'],
+        ['returns', 'Returns & Exchange', 'returns.index', 'returns.view', null, 'returns'],
+        ['reports', 'Reports', 'reports.index', 'reports.view', null, 'reports'],
+        ['finance', 'Finance', 'finance.index', 'finance.view', null, 'finance'],
+        ['marketing', 'Marketing', 'marketing.index', 'marketing.view', null, 'marketing'],
+        ['settings', 'Settings', 'settings.general', 'settings.manage', null, null],
     ];
     $followupBadge = \App\Models\Order::query()->whereIn('status', collect(\App\Enums\OrderStatus::followUpStatuses())->map->value->all())->count();
     $company = auth()->user()?->company;
@@ -77,8 +78,9 @@
         </div>
 
         <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-3 text-sm">
-            @foreach ($nav as [$icon, $label, $route, $perm, $badge])
+            @foreach ($nav as [$icon, $label, $route, $perm, $badge, $feature])
                 @continue($perm && ! auth()->user()->can($perm))
+                @continue($feature && ! auth()->user()->canUseFeature($feature))
                 @php
                     $exists = \Illuminate\Support\Facades\Route::has($route);
                     $active = $exists && (request()->routeIs($route) || request()->routeIs(\Illuminate\Support\Str::before($route, '.').'.*'));

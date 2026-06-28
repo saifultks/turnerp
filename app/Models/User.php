@@ -41,6 +41,16 @@ class User extends Authenticatable
         return (bool) $this->is_platform_admin;
     }
 
+    /** Whether this user's tenant plan includes the given gateable feature. */
+    public function canUseFeature(string $key): bool
+    {
+        if ($this->isPlatformAdmin()) {
+            return true;
+        }
+
+        return $this->company?->hasFeature($key) ?? true;
+    }
+
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);

@@ -1,25 +1,63 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
+@php
+    $t = app()->bound('currentTenant') ? app('currentTenant') : null;
+    $primary  = $t?->primary_color ?: '#4f46e5';
+    $name     = $t?->name ?? config('app.name', 'DTEX');
+    $logo     = $t?->logo_path;
+    $headline = $t ? $t->setting('login_headline') : 'Welcome back 👋';
+    $tagline  = $t ? $t->setting('login_tagline')  : 'Sign in to continue to your dashboard.';
+    $bgImage  = $t ? $t->setting('login_bg_image') : null;
+    $logoUrl  = $logo ? \Illuminate\Support\Facades\Storage::disk('public')->url($logo) : null;
+    $bgUrl    = $bgImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($bgImage) : null;
+@endphp
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'DTEX ERP') }}</title>
+    <title>{{ $name }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="h-full bg-slate-100 text-slate-900 antialiased">
-    <div class="flex min-h-full flex-col justify-center px-4 py-12 sm:px-6 lg:px-8">
-        <div class="sm:mx-auto sm:w-full sm:max-w-md">
-            <div class="text-center">
-                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white">D</div>
-                <h1 class="mt-4 text-2xl font-bold tracking-tight">{{ config('app.name') }}</h1>
-                <p class="mt-1 text-sm text-slate-500">E-commerce ERP</p>
+    <div class="flex min-h-full">
+
+        {{-- Left brand panel --}}
+        <div class="relative hidden w-1/2 flex-col justify-between overflow-hidden p-12 text-white lg:flex"
+             style="@if($bgUrl) background-image:linear-gradient(135deg, {{ $primary }}dd, #0f172aee), url('{{ $bgUrl }}'); background-size:cover; background-position:center; @else background-image:linear-gradient(135deg, {{ $primary }}, #0f172a); @endif">
+            <div class="flex items-center gap-3">
+                @if ($logoUrl)
+                    <img src="{{ $logoUrl }}" alt="{{ $name }}" class="h-11 w-auto max-h-11 rounded-lg bg-white/90 p-1 object-contain">
+                @else
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-lg font-extrabold backdrop-blur">{{ strtoupper(substr($name, 0, 1)) }}</div>
+                @endif
+                <span class="text-lg font-bold tracking-tight">{{ $name }}</span>
             </div>
+
+            <div class="max-w-md">
+                <h2 class="text-4xl font-extrabold leading-tight tracking-tight">{{ $headline }}</h2>
+                <p class="mt-4 text-base text-white/80">{{ $tagline }}</p>
+            </div>
+
+            <p class="text-xs text-white/50">&copy; {{ date('Y') }} {{ $name }}. All rights reserved.</p>
         </div>
 
-        <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-            <div class="rounded-xl bg-white px-6 py-8 shadow-sm ring-1 ring-slate-200 sm:px-10">
-                {{ $slot }}
+        {{-- Right form panel --}}
+        <div class="flex w-full flex-col justify-center px-6 py-12 sm:px-12 lg:w-1/2">
+            <div class="mx-auto w-full max-w-sm">
+                {{-- Mobile logo --}}
+                <div class="mb-8 flex items-center gap-2.5 lg:hidden">
+                    @if ($logoUrl)
+                        <img src="{{ $logoUrl }}" alt="{{ $name }}" class="h-10 w-auto max-h-10 object-contain">
+                    @else
+                        <div class="flex h-10 w-10 items-center justify-center rounded-xl text-base font-extrabold text-white" style="background-color: {{ $primary }}">{{ strtoupper(substr($name, 0, 1)) }}</div>
+                    @endif
+                    <span class="text-lg font-bold text-slate-900">{{ $name }}</span>
+                </div>
+
+                {{-- --brand is consumed by the form's button/links --}}
+                <div style="--brand: {{ $primary }};">
+                    {{ $slot }}
+                </div>
             </div>
         </div>
     </div>

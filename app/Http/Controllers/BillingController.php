@@ -5,35 +5,38 @@ namespace App\Http\Controllers;
 use App\Models\Invoice;
 use App\Models\Plan;
 use App\Services\Billing\BillingService;
-use App\Services\Billing\SslCommerzGateway;
+use App\Services\Billing\GatewayManager;
 use Illuminate\Http\Request;
 
 class BillingController extends Controller
 {
     public function __construct(
         private BillingService $billing,
-        private SslCommerzGateway $sslc,
+        private GatewayManager $gateways,
     ) {}
 
     /** Create an invoice and start payment (gateway redirect, or manual). */
     public function checkout(Request $request)
     {
+        $enabledKeys = array_keys($this->gateways->enabled());
+
         $data = $request->validate([
             'plan_id' => 'required|exists:plans,id',
             'months' => 'required|integer|min:1|max:60',
-            'gateway' => 'required|in:sslcommerz,manual',
+            'gateway' => 'required|string|in:manual,'.implode(',', $enabledKeys ?: ['manual']),
             'payment_note' => 'nullable|string|max:255',
         ]);
 
         $company = $request->user()->company;
         $plan = Plan::findOrFail($data['plan_id']);
-        $gateway = ($data['gateway'] === 'sslcommerz' && $this->sslc->enabled()) ? 'sslcommerz' : 'manual';
+        $gateway = $this->gateways->get($data['gateway']);
+        $useGateway = $gateway && $gateway->enabled() ? $gateway->key() : 'manual';
 
-        $invoice = $this->billing->createInvoice($company, $plan, (int) $data['months'], $gateway, $request->user()->id);
+        $invoice = $this->billing->createInvoice($company, $plan, (int) $data['months'], $useGateway, $request->user()->id);
 
-        if ($gateway === 'sslcommerz') {
+        if ($useGateway !== 'manual') {
             try {
-                return redirect()->away($this->sslc->createSession($invoice));
+                return redirect()->away($gateway->createSession($invoice));
             } catch (\Throwable $e) {
                 $invoice->update(['status' => 'failed']);
 
@@ -41,20 +44,18 @@ class BillingController extends Controller
             }
         }
 
-        // Manual: record the customer's reference; platform will confirm.
         $invoice->update(['payment_note' => $data['payment_note'] ?? null]);
 
         return redirect()->route('billing.index')->with('billing', 'Invoice '.$invoice->number.' created. Your payment will be confirmed shortly after we verify it.');
     }
 
-    /** SSLCommerz success redirect (browser POST). */
+    /** Gateway success redirect — resolve the gateway from the invoice and verify. */
     public function success(Request $request)
     {
         $invoice = Invoice::where('tran_id', $request->input('tran_id'))->first();
-        $valId = $request->input('val_id');
 
-        if ($invoice && $valId && $this->sslc->validatePayment($valId)) {
-            $this->billing->markPaid($invoice, $valId);
+        if ($invoice && ($gw = $this->gateways->get($invoice->gateway)) && $gw->verify($invoice, $request)) {
+            $this->billing->markPaid($invoice, $invoice->gateway_ref);
 
             return redirect()->route('billing.index')->with('billing', 'Payment received — your subscription is active. Thank you!');
         }
@@ -80,10 +81,9 @@ class BillingController extends Controller
     public function ipn(Request $request)
     {
         $invoice = Invoice::where('tran_id', $request->input('tran_id'))->first();
-        $valId = $request->input('val_id');
 
-        if ($invoice && $valId && $this->sslc->validatePayment($valId)) {
-            $this->billing->markPaid($invoice, $valId);
+        if ($invoice && ($gw = $this->gateways->get($invoice->gateway)) && $gw->verify($invoice, $request)) {
+            $this->billing->markPaid($invoice, $invoice->gateway_ref);
         }
 
         return response('OK');

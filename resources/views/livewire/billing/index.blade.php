@@ -23,12 +23,23 @@
     {{-- Plans --}}
     <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @forelse ($plans as $p)
-            <div class="flex flex-col rounded-2xl bg-white p-5 ring-1 ring-slate-200">
-                <div class="text-sm font-semibold text-slate-800">{{ $p->name }}</div>
+            @php
+                $isCurrent = $currentPlanId === $p->id;
+                $tag = null;
+                if (! $isCurrent && $currentPlanPrice !== null) {
+                    $tag = (float) $p->monthlyPrice() > $currentPlanPrice ? 'Upgrade' : ((float) $p->monthlyPrice() < $currentPlanPrice ? 'Downgrade' : null);
+                }
+            @endphp
+            <div class="flex flex-col rounded-2xl bg-white p-5 ring-1 {{ $isCurrent ? 'ring-2 ring-blue-500' : 'ring-slate-200' }}">
+                <div class="flex items-center justify-between">
+                    <div class="text-sm font-semibold text-slate-800">{{ $p->name }}</div>
+                    @if ($isCurrent)<span class="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700">Current</span>
+                    @elseif ($tag)<span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $tag === 'Upgrade' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">{{ $tag }}</span>@endif
+                </div>
                 <div class="mt-1"><span class="text-2xl font-bold tabular-nums text-slate-900">{{ $money($p->price) }}</span><span class="text-xs text-slate-400">/ {{ $p->interval }}</span></div>
                 <div class="mt-3 flex-1 space-y-1 text-xs text-slate-600">
                     <div>👥 {{ $p->max_users ? $p->max_users.' users' : 'Unlimited users' }}</div>
-                    @foreach (($p->features ?? []) as $f)<div class="flex items-start gap-1.5"><span class="text-green-500">✓</span>{{ $f }}</div>@endforeach
+                    @forelse (($p->features ?? []) as $f)<div class="flex items-start gap-1.5"><span class="text-green-500">✓</span>{{ \App\Support\Features::label($f) }}</div>@empty<div class="text-slate-400">All modules</div>@endforelse
                 </div>
                 <form method="POST" action="{{ route('billing.checkout') }}" class="mt-4 space-y-2 border-t border-slate-100 pt-3">
                     @csrf
@@ -36,10 +47,10 @@
                     <label class="block text-xs font-medium text-slate-500">Duration
                         <select name="months" class="mt-1 block w-full rounded-lg border-slate-300 text-sm"><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></select>
                     </label>
-                    @if ($gatewayEnabled)
-                        <button type="submit" name="gateway" value="sslcommerz" class="w-full rounded-lg bg-blue-600 py-2 text-sm font-semibold text-white hover:bg-blue-700">Pay Online</button>
-                    @endif
-                    <button type="submit" name="gateway" value="manual" class="w-full rounded-lg border border-slate-200 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ $gatewayEnabled ? 'Pay Manually (bank/bKash)' : 'Request Invoice (manual)' }}</button>
+                    @foreach ($gateways as $gKey => $gLabel)
+                        <button type="submit" name="gateway" value="{{ $gKey }}" class="w-full rounded-lg bg-blue-600 py-2 text-sm font-semibold text-white hover:bg-blue-700">{{ $isCurrent ? 'Renew' : ($tag ?? 'Pay') }} with {{ $gLabel }}</button>
+                    @endforeach
+                    <button type="submit" name="gateway" value="manual" class="w-full rounded-lg border border-slate-200 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">{{ $gatewayEnabled ? 'Pay Manually (bank transfer)' : 'Request Invoice (manual)' }}</button>
                 </form>
             </div>
         @empty

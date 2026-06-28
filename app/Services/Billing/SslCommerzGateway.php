@@ -3,13 +3,33 @@
 namespace App\Services\Billing;
 
 use App\Models\Invoice;
+use App\Services\Billing\Contracts\PaymentGateway;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
-class SslCommerzGateway
+class SslCommerzGateway implements PaymentGateway
 {
+    public function key(): string
+    {
+        return 'sslcommerz';
+    }
+
+    public function label(): string
+    {
+        return 'SSLCommerz';
+    }
+
     public function enabled(): bool
     {
         return filled(config('sslcommerz.store_id')) && filled(config('sslcommerz.store_password'));
+    }
+
+    /** Confirm a completed payment from the success/IPN callback. */
+    public function verify(Invoice $invoice, Request $request): bool
+    {
+        $valId = $request->input('val_id');
+
+        return $valId && $this->validatePayment($valId);
     }
 
     private function baseUrl(): string

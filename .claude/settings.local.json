@@ -221,7 +221,31 @@
       "Bash(curl -s -o /dev/null -w \"%{http_code}\" https://github.com/saifultks/turnerp)",
       "Bash(git add *)",
       "Bash(git commit -q -m 'Add entry-time stock deduction, decimal quantities, and editable invoice settings *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(gh auth *)",
+      "Bash(gh repo *)",
+      "Bash(git remote *)",
+      "Bash(tar -czf /Volumes/LARAVEL/dtex-deploy.tar.gz --exclude=./.git --exclude=./node_modules --exclude=./vendor --exclude=./.env --exclude=*.zip --exclude=./storage/logs/*.log --exclude=./.claude --exclude=./storage/app/installed .)",
+      "Read(//Volumes/LARAVEL/**)",
+      "Bash(tar -tzf /Volumes/LARAVEL/dtex-deploy.tar.gz)",
+      "Bash(tar -czf /Volumes/LARAVEL/b2b-followups.tar.gz app/Livewire/B2b/Followups.php resources/views/livewire/b2b/followups.blade.php public/build)",
+      "Bash(tar -tzf /Volumes/LARAVEL/b2b-followups.tar.gz)",
+      "Bash(rm -f /Volumes/LARAVEL/dtex-update.tar.gz /Volumes/LARAVEL/b2b-followups.tar.gz)",
+      "Bash(tar -czf /Volumes/LARAVEL/dtex-update.tar.gz app/Livewire/B2b/Followups.php resources/views/livewire/b2b/followups.blade.php app/Livewire/Settings/InvoiceSettings.php resources/views/livewire/settings/invoice-settings.blade.php public/build)",
+      "Bash(tar -tzf /Volumes/LARAVEL/dtex-update.tar.gz)",
+      "Bash(grep -n \"features\\\\|public.*\\\\$\\\\|function \" app/Livewire/Platform/Plans.php)",
+      "Bash(grep -n 'route\\(\\\\|->routeIs\\\\|nav\\\\|sidebar\\\\|<a \\\\|@php\\\\|$nav\\\\|menu' resources/views/components/layouts/app.blade.php)",
+      "Bash(rm -f /Volumes/LARAVEL/feature-gating.tar.gz)",
+      "Bash(tar -czf /Volumes/LARAVEL/feature-gating.tar.gz app/Support/Features.php app/Models/Company.php app/Models/User.php app/Http/Middleware/EnsureFeature.php bootstrap/app.php app/Livewire/Platform/Plans.php resources/views/components/layouts/app.blade.php resources/views/livewire/platform/plans.blade.php public/build)",
+      "Bash(tar -tzf /Volumes/LARAVEL/feature-gating.tar.gz)",
+      "Bash(grep -E \"\\\\.php$\")",
+      "Bash(rm -f /Volumes/LARAVEL/login-branding.tar.gz)",
+      "Bash(tar -czf /Volumes/LARAVEL/login-branding.tar.gz app/Models/Company.php app/Livewire/Settings/LoginPage.php resources/views/components/layouts/guest.blade.php resources/views/auth/login.blade.php resources/views/livewire/settings/login-page.blade.php resources/views/components/settings-nav.blade.php routes/modules.php public/build)",
+      "Bash(tar -tzf /Volumes/LARAVEL/login-branding.tar.gz)",
+      "Bash(grep -E \"\\\\.php$|\\\\.blade\\\\.php$\")",
+      "Bash(rm -f /Volumes/LARAVEL/platform-analytics.tar.gz)",
+      "Bash(tar -czf /Volumes/LARAVEL/platform-analytics.tar.gz app/Livewire/Platform/Dashboard.php resources/views/livewire/platform/dashboard.blade.php public/build)",
+      "Bash(grep -n 'route\\('\\\\''platform\\\\|nav\\\\|$nav\\\\|<a \\\\|Dashboard\\\\|Tenants\\\\|Plans\\\\|Payments' resources/views/components/layouts/platform.blade.php)"
     ]
   }
 }

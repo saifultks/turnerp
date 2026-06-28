@@ -5,7 +5,6 @@ namespace App\Livewire\B2b;
 use App\Enums\FollowUpOutcome;
 use App\Models\Order;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -15,7 +14,7 @@ class Followups extends Component
     use WithPagination;
 
     #[Url]
-    public string $queue = 'today';
+    public string $queue = 'fu1';
 
     #[Url(as: 'q')]
     public string $search = '';
@@ -57,13 +56,18 @@ class Followups extends Component
         return Order::query()->whereNotNull('b2b_client_id');
     }
 
+    /**
+     * Stages are driven by how many follow-ups have been logged, so logging one
+     * automatically advances the order to the next stage (0 → FU1, 1 → FU2,
+     * 2 → FU3, 3+ → Completed).
+     */
     private function applyQueue(Builder $q, string $queue): Builder
     {
         return match ($queue) {
-            'today' => $q->whereDate('next_follow_up_at', Carbon::today()),
-            'upcoming' => $q->whereDate('next_follow_up_at', '>', Carbon::today()),
-            'no_response' => $q->where('followup_state', FollowUpOutcome::NoResponse->value),
-            'not_interested' => $q->where('followup_state', FollowUpOutcome::NotInterested->value),
+            'fu1' => $q->doesntHave('followUps'),
+            'fu2' => $q->has('followUps', '=', 1),
+            'fu3' => $q->has('followUps', '=', 2),
+            'completed' => $q->has('followUps', '>=', 3),
             default => $q,
         };
     }
@@ -71,10 +75,10 @@ class Followups extends Component
     public function counts(): array
     {
         return [
-            'today' => $this->applyQueue($this->base(), 'today')->count(),
-            'upcoming' => $this->applyQueue($this->base(), 'upcoming')->count(),
-            'no_response' => $this->applyQueue($this->base(), 'no_response')->count(),
-            'not_interested' => $this->applyQueue($this->base(), 'not_interested')->count(),
+            'fu1' => $this->applyQueue($this->base(), 'fu1')->count(),
+            'fu2' => $this->applyQueue($this->base(), 'fu2')->count(),
+            'fu3' => $this->applyQueue($this->base(), 'fu3')->count(),
+            'completed' => $this->applyQueue($this->base(), 'completed')->count(),
         ];
     }
 
@@ -124,6 +128,7 @@ class Followups extends Component
     {
         $orders = $this->applyQueue($this->base(), $this->queue)
             ->with(['b2bClient', 'latestFollowUp'])
+            ->withCount('followUps')
             ->when($this->search, fn ($q) => $q->where('order_number', 'like', "%{$this->search}%")
                 ->orWhereHas('b2bClient', fn ($c) => $c->where('company_name', 'like', "%{$this->search}%")))
             ->orderByRaw('next_follow_up_at is null, next_follow_up_at asc')

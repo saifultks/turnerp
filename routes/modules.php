@@ -93,6 +93,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/settings/invoice', App\Livewire\Settings\InvoiceSettings::class)
         ->middleware('permission:settings.manage')
         ->name('settings.invoice');
+    Route::get('/settings/login-page', App\Livewire\Settings\LoginPage::class)
+        ->middleware('permission:settings.manage')
+        ->name('settings.login');
     Route::get('/settings/notifications', Notifications::class)
         ->middleware('permission:settings.manage')
         ->name('settings.notifications');
@@ -214,6 +217,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/tenants', Tenants::class)->name('platform.tenants');
         Route::get('/plans', Plans::class)->name('platform.plans');
         Route::get('/payments', Payments::class)->name('platform.payments');
+        Route::get('/integrations', App\Livewire\Platform\Settings::class)->name('platform.integrations');
     });
 
     // Exit impersonation — available to the impersonated (tenant) session
