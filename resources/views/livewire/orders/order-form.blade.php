@@ -100,7 +100,10 @@
                                 @error("items.$i.product_name")<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                             @endif
                         </div>
-                        <div class="col-span-4 sm:col-span-2"><input type="number" min="1" wire:model.live="items.{{ $i }}.quantity" class="block w-full rounded-md border-slate-300 text-center text-sm shadow-sm"></div>
+                        <div class="col-span-4 sm:col-span-2">
+                            <input type="number" min="0.001" step="any" inputmode="decimal" wire:model.live="items.{{ $i }}.quantity" class="block w-full rounded-md border-slate-300 text-center text-sm shadow-sm">
+                            @error("items.$i.quantity")<p class="mt-1 text-center text-xs text-red-600">{{ $message }}</p>@enderror
+                        </div>
                         <div class="col-span-4 sm:col-span-2"><input type="number" step="0.01" wire:model.live="items.{{ $i }}.unit_price" class="block w-full rounded-md border-slate-300 text-right text-sm shadow-sm"></div>
                         <div class="col-span-3 sm:col-span-2 text-right text-sm font-semibold tabular-nums text-slate-700">{{ $money((float) ($item['quantity'] ?? 0) * (float) ($item['unit_price'] ?? 0)) }}</div>
                         <div class="col-span-1 flex items-center justify-end"><button type="button" wire:click="removeItem({{ $i }})" class="text-slate-400 hover:text-red-600" title="Remove">&times;</button></div>

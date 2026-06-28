@@ -439,8 +439,8 @@
     {{-- ── HEADER ── --}}
     <div class="header">
         <div class="header-left">
-            @if ($company->logo_path && \Illuminate\Support\Facades\Storage::exists($company->logo_path))
-                <img src="{{ Storage::url($company->logo_path) }}" alt="{{ $company->name }}" class="logo">
+            @if ($company->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($company->logo_path))
+                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($company->logo_path) }}" alt="{{ $company->name }}" class="logo">
             @else
                 <div class="logo-placeholder">{{ strtoupper(substr($company->name, 0, 1)) }}</div>
             @endif
@@ -454,7 +454,7 @@
             </div>
         </div>
         <div class="header-right">
-            <div class="invoice-badge">Tax Invoice</div>
+            <div class="invoice-badge">{{ $company->setting('invoice_title') }}</div>
             <div class="invoice-title">INVOICE</div>
             <div class="invoice-number"># {{ $order->order_number }}</div>
             <div class="invoice-date">
@@ -610,20 +610,29 @@
         </div>
     </div>
 
+    {{-- ── FOOTER NOTE (terms / custom text) ── --}}
+    @if(trim((string) $company->setting('invoice_footer_note')) !== '')
+        <div style="padding: 0 40px 4px;">
+            <div class="notes-text" style="border-left-color:#cbd5e1">{{ $company->setting('invoice_footer_note') }}</div>
+        </div>
+    @endif
+
     {{-- ── FOOTER ── --}}
     <div class="footer">
         <div class="footer-left">
-            <div class="footer-thanks">Thank you for your business!</div>
+            <div class="footer-thanks">{{ $company->setting('invoice_thanks') }}</div>
             <div class="footer-sub">{{ $company->name }}@if($company->website ?? $company->email) &nbsp;·&nbsp; {{ $company->website ?? $company->email }}@endif</div>
         </div>
         <div class="footer-right">
             <div class="footer-generated">
                 Generated {{ now()->format('d M Y, h:i A') }}
             </div>
-            <div class="footer-brand">
-                <span>D</span>
-                DTEX Commerce &nbsp;·&nbsp; Turn360 Ltd.
-            </div>
+            @if($company->setting('invoice_show_branding'))
+                <div class="footer-brand">
+                    <span>D</span>
+                    DTEX Commerce &nbsp;·&nbsp; Turn360 Ltd.
+                </div>
+            @endif
         </div>
     </div>
 </div>

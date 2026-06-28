@@ -15,7 +15,7 @@ class InventoryStock extends Model
 
     protected function casts(): array
     {
-        return ['quantity' => 'integer'];
+        return ['quantity' => 'decimal:3'];
     }
 
     public function variant(): BelongsTo

@@ -4,9 +4,7 @@ namespace App\Services;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
-use App\Models\ProductVariant;
 use App\Models\User;
-use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -17,6 +15,8 @@ use Illuminate\Validation\ValidationException;
  */
 class OrderStatusManager
 {
+    public function __construct(private OrderInventory $inventory) {}
+
     /**
      * @param  array<string, mixed>  $data  Extra fields required by the target status.
      *
@@ -40,9 +40,12 @@ class OrderStatusManager
 
             $order->save();
 
-            // Deduct stock the first time an order is marked delivered
-            if ($to === OrderStatus::Delivered && $from !== OrderStatus::Delivered) {
-                $this->deductStockForOrder($order);
+            // Stock is committed at order entry, so delivery no longer deducts.
+            // Cancelling returns the stock; un-cancelling deducts it again.
+            if ($to === OrderStatus::Cancel && $from !== OrderStatus::Cancel) {
+                $this->inventory->release($order);
+            } elseif ($from === OrderStatus::Cancel && $to !== OrderStatus::Cancel) {
+                $this->inventory->commit($order);
             }
 
             $order->statusHistories()->create([
@@ -107,39 +110,6 @@ class OrderStatusManager
 
         if (! blank($data['tracking_number'] ?? null)) {
             $order->tracking_number = $data['tracking_number'];
-        }
-    }
-
-    protected function deductStockForOrder(Order $order): void
-    {
-        $warehouse = Warehouse::default();
-        if (! $warehouse) {
-            return;
-        }
-
-        $stockManager = app(StockManager::class);
-        $order->loadMissing('items');
-
-        foreach ($order->items as $item) {
-            if (! $item->product_variant_id) {
-                continue;
-            }
-
-            $variant = ProductVariant::find($item->product_variant_id);
-            if (! $variant) {
-                continue;
-            }
-
-            try {
-                $stockManager->stockOut(
-                    $variant,
-                    $warehouse,
-                    (int) $item->quantity,
-                    'Delivered: '.$order->order_number
-                );
-            } catch (\Throwable) {
-                // Stock insufficient — allow delivery; inventory can be reconciled later
-            }
         }
     }
 }

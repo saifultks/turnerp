@@ -17,14 +17,14 @@ use Illuminate\Validation\ValidationException;
  */
 class StockManager
 {
-    public function stockIn(ProductVariant $variant, Warehouse $warehouse, int $qty, ?string $note = null, string $reference = 'manual'): StockMovement
+    public function stockIn(ProductVariant $variant, Warehouse $warehouse, float $qty, ?string $note = null, string $reference = 'manual'): StockMovement
     {
         $this->assertPositive($qty);
 
         return $this->apply($variant, $warehouse, $qty, StockMovementType::In, $note, $reference);
     }
 
-    public function stockOut(ProductVariant $variant, Warehouse $warehouse, int $qty, ?string $note = null, string $reference = 'manual'): StockMovement
+    public function stockOut(ProductVariant $variant, Warehouse $warehouse, float $qty, ?string $note = null, string $reference = 'manual'): StockMovement
     {
         $this->assertPositive($qty);
 
@@ -32,7 +32,7 @@ class StockManager
     }
 
     /** Set the on-hand quantity to an absolute value (stock take). */
-    public function adjust(ProductVariant $variant, Warehouse $warehouse, int $newQuantity, ?string $note = null): StockMovement
+    public function adjust(ProductVariant $variant, Warehouse $warehouse, float $newQuantity, ?string $note = null): StockMovement
     {
         if ($newQuantity < 0) {
             throw ValidationException::withMessages(['quantity' => 'Adjusted quantity cannot be negative.']);
@@ -40,7 +40,7 @@ class StockManager
 
         return DB::transaction(function () use ($variant, $warehouse, $newQuantity, $note) {
             $stock = $this->lockStock($variant, $warehouse);
-            $delta = $newQuantity - $stock->quantity;
+            $delta = $newQuantity - (float) $stock->quantity;
             $stock->quantity = $newQuantity;
             $stock->save();
 
@@ -48,7 +48,7 @@ class StockManager
         });
     }
 
-    public function transfer(ProductVariant $variant, Warehouse $from, Warehouse $to, int $qty, ?string $note = null): array
+    public function transfer(ProductVariant $variant, Warehouse $from, Warehouse $to, float $qty, ?string $note = null): array
     {
         $this->assertPositive($qty);
 
@@ -65,15 +65,16 @@ class StockManager
     }
 
     /** Apply a signed delta with stock-availability guard, returning the movement. */
-    protected function apply(ProductVariant $variant, Warehouse $warehouse, int $delta, StockMovementType $type, ?string $note, string $reference): StockMovement
+    protected function apply(ProductVariant $variant, Warehouse $warehouse, float $delta, StockMovementType $type, ?string $note, string $reference): StockMovement
     {
         return DB::transaction(function () use ($variant, $warehouse, $delta, $type, $note, $reference) {
             $stock = $this->lockStock($variant, $warehouse);
-            $newBalance = $stock->quantity + $delta;
+            $newBalance = round((float) $stock->quantity + $delta, 3);
 
             if ($newBalance < 0) {
+                $available = rtrim(rtrim(number_format((float) $stock->quantity, 3, '.', ''), '0'), '.');
                 throw ValidationException::withMessages([
-                    'quantity' => "Not enough stock in {$warehouse->name}. Available: {$stock->quantity}.",
+                    'quantity' => "Not enough stock in {$warehouse->name}. Available: {$available}.",
                 ]);
             }
 
@@ -92,7 +93,7 @@ class StockManager
         );
     }
 
-    protected function logMovement(ProductVariant $variant, Warehouse $warehouse, int $qty, int $balance, StockMovementType $type, ?string $note, string $reference): StockMovement
+    protected function logMovement(ProductVariant $variant, Warehouse $warehouse, float $qty, float $balance, StockMovementType $type, ?string $note, string $reference): StockMovement
     {
         return StockMovement::create([
             'product_variant_id' => $variant->id,
@@ -106,7 +107,7 @@ class StockManager
         ]);
     }
 
-    protected function assertPositive(int $qty): void
+    protected function assertPositive(float $qty): void
     {
         if ($qty <= 0) {
             throw ValidationException::withMessages(['quantity' => 'Quantity must be greater than zero.']);

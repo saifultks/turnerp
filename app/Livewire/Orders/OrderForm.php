@@ -6,11 +6,15 @@ use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Models\B2bClient;
 use App\Models\Customer;
+use App\Models\InventoryStock;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Warehouse;
+use App\Services\OrderInventory;
 use App\Services\OrderNumberGenerator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -254,16 +258,73 @@ class OrderForm extends Component
             'advance_paid' => 'numeric|min:0',
             'items' => 'required|array|min:1',
             'items.*.product_name' => 'required|string|max:255',
-            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.quantity' => 'required|numeric|min:0.001',
             'items.*.unit_price' => 'required|numeric|min:0',
         ];
     }
 
-    public function save(OrderNumberGenerator $numbers)
+    /**
+     * Block selling more than is in stock. For catalogue lines we compare the
+     * total requested per variant against on-hand stock in the default
+     * warehouse. When editing, the order's own already-committed quantity is
+     * added back (it will be released before the new quantity is committed).
+     *
+     * @throws ValidationException
+     */
+    protected function ensureStockAvailable(): void
+    {
+        $warehouse = Warehouse::default();
+        if (! $warehouse) {
+            return;
+        }
+
+        // Quantities this order already holds in stock (edit case).
+        $committed = [];
+        if ($this->editing && $this->order?->stock_committed) {
+            foreach ($this->order->items as $it) {
+                if ($it->product_variant_id) {
+                    $committed[$it->product_variant_id] = ($committed[$it->product_variant_id] ?? 0) + (float) $it->quantity;
+                }
+            }
+        }
+
+        // Total requested per variant, keeping the line indexes for messaging.
+        $requested = [];
+        foreach ($this->items as $idx => $line) {
+            $vid = ($line['variant_id'] ?? null) ?: null;
+            if (! $vid) {
+                continue;
+            }
+            $requested[$vid]['qty'] = ($requested[$vid]['qty'] ?? 0) + (float) ($line['quantity'] ?? 0);
+            $requested[$vid]['lines'][] = $idx;
+        }
+
+        $errors = [];
+        foreach ($requested as $vid => $info) {
+            $available = (float) (InventoryStock::where('product_variant_id', $vid)
+                ->where('warehouse_id', $warehouse->id)->value('quantity') ?? 0);
+            $available += $committed[$vid] ?? 0;
+
+            if (round($info['qty'], 3) > round($available, 3)) {
+                $name = ProductVariant::with('product')->find($vid)?->product?->name ?? 'this item';
+                $shown = rtrim(rtrim(number_format($available, 3, '.', ''), '0'), '.');
+                foreach ($info['lines'] as $idx) {
+                    $errors["items.{$idx}.quantity"] = "Only {$shown} in stock for {$name}.";
+                }
+            }
+        }
+
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    public function save(OrderNumberGenerator $numbers, OrderInventory $inventory)
     {
         $this->validate();
+        $this->ensureStockAvailable();
 
-        DB::transaction(function () use ($numbers) {
+        DB::transaction(function () use ($numbers, $inventory) {
             $customer = $this->customer_id
                 ? Customer::find($this->customer_id)
                 : Customer::firstOrCreate(
@@ -274,6 +335,7 @@ class OrderForm extends Component
 
             if ($this->editing) {
                 $order = $this->order;
+                $inventory->release($order);   // return the previously committed stock
                 $order->items()->delete();
             } else {
                 $order = new Order;
@@ -313,6 +375,9 @@ class OrderForm extends Component
 
             $order->recalculateTotals();
             $order->save();
+
+            // Deduct stock at entry. Throws (and rolls back) if any line is short.
+            $inventory->commit($order);
 
             if (! $this->editing) {
                 $order->statusHistories()->create([

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    'company_id', 'order_number', 'customer_id', 'b2b_client_id', 'assigned_to', 'source', 'status',
+    'company_id', 'order_number', 'customer_id', 'b2b_client_id', 'assigned_to', 'source', 'status', 'stock_committed',
     'next_follow_up_at', 'last_contacted_at', 'followup_state',
     'shipping_name', 'shipping_phone', 'shipping_address', 'shipping_city',
     'subtotal', 'discount', 'shipping_charge', 'total', 'advance_paid',
@@ -34,6 +34,7 @@ class Order extends Model
         return [
             'source' => OrderSource::class,
             'status' => OrderStatus::class,
+            'stock_committed' => 'boolean',
             'payment_method' => PaymentMethod::class,
             'delivery_date' => 'date',
             'next_follow_up_at' => 'datetime',

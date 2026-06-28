@@ -406,12 +406,13 @@ class Index extends Component
                     'line_total' => (float) $line['quantity'] * (float) $line['unit_price'],
                 ]);
                 if ($warehouse && $line['variant_id'] && ($v = ProductVariant::find($line['variant_id']))) {
-                    $stock->stockOut($v, $warehouse, (int) $line['quantity'], 'POS '.$order->order_number);
+                    $stock->stockOut($v, $warehouse, (float) $line['quantity'], 'POS '.$order->order_number);
                 }
             }
 
             $order->recalculateTotals();
             $order->final_collected_amount = $credit ? 0 : $order->total;
+            $order->stock_committed = true;   // POS deducts stock immediately above
             $order->save();
 
             $order->statusHistories()->create(['user_id' => auth()->id(), 'to_status' => OrderStatus::Delivered, 'note' => 'POS sale ('.$method.').']);

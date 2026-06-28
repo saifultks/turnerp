@@ -90,6 +90,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/settings/payment-methods', PaymentMethods::class)
         ->middleware('permission:settings.manage')
         ->name('settings.payment-methods');
+    Route::get('/settings/invoice', App\Livewire\Settings\InvoiceSettings::class)
+        ->middleware('permission:settings.manage')
+        ->name('settings.invoice');
     Route::get('/settings/notifications', Notifications::class)
         ->middleware('permission:settings.manage')
         ->name('settings.notifications');

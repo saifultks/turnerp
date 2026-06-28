@@ -40,9 +40,9 @@ class ProductVariant extends Model
         return (float) ($this->price ?? $this->product?->selling_price ?? 0);
     }
 
-    public function totalStock(): int
+    public function totalStock(): float
     {
-        return (int) $this->stocks()->sum('quantity');
+        return (float) $this->stocks()->sum('quantity');
     }
 
     public function label(): string

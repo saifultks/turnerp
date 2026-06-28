@@ -57,6 +57,11 @@ class Company extends Model
             'notify_delivery' => ['email' => true, 'sms' => true],
             // Enabled payment methods
             'payment_methods' => ['cod', 'bkash', 'nagad', 'bank_transfer', 'cash'],
+            // Invoice customization
+            'invoice_title' => 'Customer Invoice',
+            'invoice_thanks' => 'Thank you for your business!',
+            'invoice_footer_note' => '',
+            'invoice_show_branding' => true,
         ];
     }
 
